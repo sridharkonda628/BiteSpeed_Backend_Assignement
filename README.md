@@ -168,7 +168,7 @@ npm run test:integration
 
 1. Create a **Web Service**.
 2. Connect the repo and set:
-   - **Build command:** `npm install && npx prisma generate && npm run build`
+   - **Build command:** `npm install --include=dev && npx prisma generate && npm run build`
    - **Start command:** `npx prisma migrate deploy && npm start`
 3. Add environment variable:
    - `DATABASE_URL`: your PostgreSQL connection string (e.g. Render PostgreSQL add-on).
