@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Contact {
+  id             Int       @id @default(autoincrement())
+  phoneNumber    String?   @map("phone_number")
+  email          String?   @map("email")
+  linkedId       Int?      @map("linked_id")
+  linkPrecedence String    @map("link_precedence") // "primary" | "secondary"
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  linkedContact  Contact?  @relation("ContactToLinked", fields: [linkedId], references: [id])
+  secondary      Contact[] @relation("ContactToLinked")
+
+  @@index([email])
+  @@index([phoneNumber])
+  @@map("contacts")
+}
