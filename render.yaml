@@ -1,0 +1,22 @@
+# Render Blueprint - Bitespeed Identity Reconciliation
+# See https://render.com/docs/blueprint-spec
+# Set DATABASE_URL in dashboard if using an existing PostgreSQL instead of the DB below.
+services:
+  - type: web
+    runtime: node
+    name: bitespeed-identify
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bitespeed-db
+          property: connectionString
+    healthCheckPath: /health
+
+databases:
+  - name: bitespeed-db
+    databaseName: bitespeed
+    plan: free
