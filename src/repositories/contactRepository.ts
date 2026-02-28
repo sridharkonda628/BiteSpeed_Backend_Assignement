@@ -1,17 +1,24 @@
 import { Contact } from "@prisma/client";
 import { prisma } from "../config/database";
 import type { CreateContactInput, UpdateContactInput } from "../types/contact";
+import type { PrismaClientLike } from "../types/database";
 
 const excludeDeleted = { deletedAt: null };
 
+function getClient(client?: PrismaClientLike) {
+  return client ?? prisma;
+}
+
 export async function findByEmailOrPhone(
   email: string | null,
-  phoneNumber: string | null
+  phoneNumber: string | null,
+  client?: PrismaClientLike
 ): Promise<Contact[]> {
   if (!email && !phoneNumber) {
     return [];
   }
 
+  const db = getClient(client);
   const conditions = [];
   if (email) {
     conditions.push({ email, ...excludeDeleted });
@@ -20,44 +27,44 @@ export async function findByEmailOrPhone(
     conditions.push({ phoneNumber, ...excludeDeleted });
   }
 
-  const contacts = await prisma.contact.findMany({
-    where: {
-      OR: conditions,
-    },
+  const contacts = await db.contact.findMany({
+    where: { OR: conditions },
     orderBy: { createdAt: "asc" },
   });
 
   return contacts;
 }
 
-export async function findByIds(ids: number[]): Promise<Contact[]> {
+export async function findByIds(
+  ids: number[],
+  client?: PrismaClientLike
+): Promise<Contact[]> {
   if (ids.length === 0) return [];
 
-  return prisma.contact.findMany({
-    where: {
-      id: { in: ids },
-      ...excludeDeleted,
-    },
+  const db = getClient(client);
+  return db.contact.findMany({
+    where: { id: { in: ids }, ...excludeDeleted },
     orderBy: { createdAt: "asc" },
   });
 }
 
 export async function findSecondariesByPrimaryId(
-  primaryId: number
+  primaryId: number,
+  client?: PrismaClientLike
 ): Promise<Contact[]> {
-  return prisma.contact.findMany({
-    where: {
-      linkedId: primaryId,
-      ...excludeDeleted,
-    },
+  const db = getClient(client);
+  return db.contact.findMany({
+    where: { linkedId: primaryId, ...excludeDeleted },
     orderBy: { createdAt: "asc" },
   });
 }
 
 export async function createContact(
-  data: CreateContactInput
+  data: CreateContactInput,
+  client?: PrismaClientLike
 ): Promise<Contact> {
-  return prisma.contact.create({
+  const db = getClient(client);
+  return db.contact.create({
     data: {
       email: data.email ?? undefined,
       phoneNumber: data.phoneNumber ?? undefined,
@@ -69,9 +76,11 @@ export async function createContact(
 
 export async function updateContact(
   id: number,
-  data: UpdateContactInput
+  data: UpdateContactInput,
+  client?: PrismaClientLike
 ): Promise<Contact> {
-  return prisma.contact.update({
+  const db = getClient(client);
+  return db.contact.update({
     where: { id },
     data: {
       linkedId: data.linkedId ?? undefined,
