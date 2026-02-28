@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://bitespeed:bitespeed@db:5432/bitespeed
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma migrate deploy && node dist/index.js"
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bitespeed
+      POSTGRES_PASSWORD: bitespeed
+      POSTGRES_DB: bitespeed
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bitespeed -d bitespeed"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
