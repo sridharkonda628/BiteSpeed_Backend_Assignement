@@ -7,17 +7,16 @@ function getPrimaryId(contact: Contact): number {
   return contact.linkPrecedence === "primary" ? contact.id : (contact.linkedId ?? contact.id);
 }
 
+/**
+ * Deterministic primary selection: oldest by createdAt, then by id for tie-break.
+ */
 function getCanonicalPrimary(contacts: Contact[]): Contact {
   const primaries = contacts.filter((c) => c.linkPrecedence === "primary");
-  if (primaries.length === 0) {
-    const oldest = contacts.reduce((a, b) =>
-      a.createdAt < b.createdAt ? a : b
-    );
-    return oldest;
-  }
-  const sorted = [...primaries].sort(
-    (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
-  );
+  const candidates = primaries.length > 0 ? primaries : contacts;
+  const sorted = [...candidates].sort((a, b) => {
+    const t = a.createdAt.getTime() - b.createdAt.getTime();
+    return t !== 0 ? t : a.id - b.id;
+  });
   return sorted[0];
 }
 
@@ -122,7 +121,8 @@ export async function reconcile(
 
     const hasNewEmail = !graphHasEmail(canonicalPrimary, allSecondaries, email);
     const hasNewPhone = !graphHasPhone(canonicalPrimary, allSecondaries, phoneNumber);
-    if (hasNewEmail || hasNewPhone) {
+    const shouldCreateSecondary = hasNewEmail || hasNewPhone;
+    if (shouldCreateSecondary) {
       const created = await contactRepo.createContact(
         {
           email: email ?? undefined,
